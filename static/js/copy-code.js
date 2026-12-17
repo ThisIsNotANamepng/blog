@@ -2,6 +2,21 @@
 // Buttons are created here rather than in the HTML, so with JavaScript
 // blocked the page just has plain code blocks and no dead buttons.
 
+// Two overlapping sheets for "copy", a check mark once it's copied, a cross if it failed.
+// They use currentColor, so the CSS sets their color.
+const ICONS = {
+    copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" /><path d="M10.5 3.5v-2h-8v9h2" /></svg>',
+    copied: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>',
+    failed: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>',
+};
+
+function setState(button, state) {
+    button.innerHTML = ICONS[state];
+    const labels = { copy: 'Copy code to clipboard', copied: 'Copied', failed: 'Copy failed' };
+    button.setAttribute('aria-label', labels[state]);
+    button.title = labels[state];
+}
+
 function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
         return navigator.clipboard.writeText(text);
@@ -38,18 +53,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = document.createElement('button');
         button.className = 'copy-button';
         button.type = 'button';
-        button.textContent = 'copy';
-        button.setAttribute('aria-label', 'Copy code to clipboard');
+        setState(button, 'copy');
         wrapper.appendChild(button);
 
         let timer;
         button.addEventListener('click', () => {
             copyText(text).then(
-                () => { button.textContent = 'copied'; },
-                () => { button.textContent = 'failed'; }
+                () => setState(button, 'copied'),
+                () => setState(button, 'failed')
             );
             clearTimeout(timer);
-            timer = setTimeout(() => { button.textContent = 'copy'; }, 1500);
+            timer = setTimeout(() => setState(button, 'copy'), 1500);
         });
     }
 });
