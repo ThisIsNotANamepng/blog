@@ -49,3 +49,26 @@ th, td {
     border: 1px solid var(--code-border);
     padding: 0.4em 0.7em;
 }
+
+/* Copy button on multi-line code blocks, added by /static/js/copy-code.js */
+.code-block {
+    position: relative;
+}
+
+.copy-button {
+    position: absolute;
+    top: 0.5em;
+    right: 0.5em;
+    padding: 0.1em 0.5em;
+    font-family: "Courier New";
+    font-size: 0.7rem;
+    color: var(--footer);
+    background: var(--code-background);
+    border: 1px solid var(--code-border);
+    cursor: pointer;
+}
+
+.copy-button:hover {
+    color: var(--link);
+    border-color: var(--border-link-hover);
+}
