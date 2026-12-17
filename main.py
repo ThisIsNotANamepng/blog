@@ -184,6 +184,11 @@ def render_article(filepath, metadata, content_start):
     }
 
 
+# Articles left out of the homepage's article list. They still have their own
+# pages, count toward the totals and show up under their tags; they're just
+# reached through a direct link.
+HIDDEN_FROM_HOMEPAGE = {'Introduction', 'Pseudo Resume'}
+
 def build_article_index():
     """Read and render every article once, at startup.
 
@@ -214,6 +219,11 @@ def build_article_index():
                           key=lambda pair: (pair[0] or '', pair[1]), reverse=True)
     edit_dates, articless = zip(*sorted_pairs) if sorted_pairs else ((), ())
 
+    listed = [(name, date) for name, date in zip(articless, edit_dates)
+              if name not in HIDDEN_FROM_HOMEPAGE]
+    listed_articles = [name for name, _ in listed]
+    listed_dates = [date for _, date in listed]
+
     file_count, word_count = count_words_in_directory(ARTICLES_DIR)
 
     # /boilerplate renders the whole file, metadata lines included.
@@ -227,6 +237,8 @@ def build_article_index():
         'tags': tagss,
         'articles': articless,
         'edit_dates': edit_dates,
+        'listed_articles': listed_articles,
+        'listed_dates': listed_dates,
         'total_articles': file_count,
         'total_words': word_count,
         'pages': pages,
@@ -253,7 +265,7 @@ def index():
     loaded_image = random.choice(os.listdir("static/images/homepage"))
     loaded_image_caption = loaded_image_captions.get_caption(loaded_image)
 
-    return render_template('index.html', tags=articles['tags'], articles=articles['articles'], loaded_image_filepath=loaded_image, loaded_image_caption=loaded_image_caption, total_articles=articles['total_articles'], total_words=articles['total_words'], ghz_days=ghz_days, current_commit=current_commit, edit_dates=articles['edit_dates'], bose_cpus=bose_cpus, bose_ram=bose_ram, bose_gpus=bose_gpus, bose_jobs=bose_jobs, stultus_urls=stultus_urls)
+    return render_template('index.html', tags=articles['tags'], articles=articles['listed_articles'], loaded_image_filepath=loaded_image, loaded_image_caption=loaded_image_caption, total_articles=articles['total_articles'], total_words=articles['total_words'], ghz_days=ghz_days, current_commit=current_commit, edit_dates=articles['listed_dates'], bose_cpus=bose_cpus, bose_ram=bose_ram, bose_gpus=bose_gpus, bose_jobs=bose_jobs, stultus_urls=stultus_urls)
 
 @app.route('/tag/<tag>')
 def tag(tag):
