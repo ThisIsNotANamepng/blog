@@ -292,6 +292,18 @@ def serve_research():
 def projects():
     return render_template('projects.html')
 
+# One hand-written page per project: templates/project/<name>.html is served at
+# /project/<name>. Listed once at startup, so the URL can only pick a real page.
+PROJECT_PAGES = {f[:-5] for f in os.listdir('templates/project') if f.endswith('.html')}
+
+@app.route('/project/<name>')
+@app.route('/project/<name>/')
+def project_page(name):
+    if name not in PROJECT_PAGES:
+        return render_template('404.html'), 404
+
+    return render_template(f'project/{name}.html')
+
 @app.route('/now')
 def now():
     # Page with current updates

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+
+<!--
+    MOCK project page, served at /project/example.
+
+    To add a real one, copy this file to templates/project/<name>.html and it
+    shows up at /project/<name> after a restart. Nothing here is generated, the
+    whole page is plain HTML, so a project can look however it wants.
+-->
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Example Project</title>
+        <link rel="stylesheet" href="/static/css/colors.css">
+        <link rel="stylesheet" href="/static/css/style.css">
+        <!-- article.css gives code blocks, tables and images. projects.css gives the tag pills. -->
+        <link rel="stylesheet" href="/static/css/article.css">
+        <link rel="stylesheet" href="/static/css/projects.css">
+        <script defer src="https://cloud.umami.is/script.js" data-website-id="fd4248a8-d075-4593-8ebc-964ffbb6f4d6"></script>
+    </head>
+    <body>
+
+        <main>
+            <header class="header">
+                <a href="/projects"><h1>Projects</h1></a>
+            </header>
+
+            <h2>Example Project</h2>
+
+            <p>This is a placeholder page for testing. A real one would open with a sentence or two on what the project is and who it is for.</p>
+
+            <ul class="project-topics">
+                <li>mock</li>
+                <li>placeholder</li>
+            </ul>
+
+            <p><a href="https://github.com/ThisIsNotANamepng">Source on GitHub</a> · <a href="/">Live demo</a></p>
+
+            <h2>Why I built it</h2>
+
+            <p>The story behind the project goes here: the problem, what already existed, and why that was not good enough.</p>
+
+            <h2>How it works</h2>
+
+            <p>A short tour of the design. Inline code like <code>main.py</code> and code blocks both work:</p>
+
+<pre><code>git clone https://github.com/ThisIsNotANamepng/example
+cd example
+python main.py</code></pre>
+
+            <h2>Status</h2>
+
+            <table>
+                <tr><th>Piece</th><th>State</th></tr>
+                <tr><td>Core</td><td>Working</td></tr>
+                <tr><td>Docs</td><td>In progress</td></tr>
+                <tr><td>Packaging</td><td>Not started</td></tr>
+            </table>
+
+        </main>
+    </body>
+</html>

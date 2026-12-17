@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Airlock</title>
+        <meta name="description" content="Airlock opens a browser inside a disposable virtual machine or container on Linux, for visiting sites you do not trust.">
+        <link rel="stylesheet" href="/static/css/colors.css">
+        <link rel="stylesheet" href="/static/css/style.css">
+        <link rel="stylesheet" href="/static/css/article.css">
+        <link rel="stylesheet" href="/static/css/projects.css">
+        <script defer src="https://cloud.umami.is/script.js" data-website-id="fd4248a8-d075-4593-8ebc-964ffbb6f4d6"></script>
+    </head>
+    <body>
+
+        <main>
+            <header class="header">
+                <a href="/projects"><h1>Projects</h1></a>
+            </header>
+
+            <h2>Airlock</h2>
+
+            <p>Airlock opens a browser inside a disposable sandbox on Linux, for visiting sites you do not trust. Pick a browser, how strongly to contain it, and how it reaches the network. When you close it, the sandbox is destroyed.</p>
+
+            <ul class="project-topics">
+                <li>rust</li>
+                <li>linux</li>
+                <li>security</li>
+                <li>kvm</li>
+                <li>podman</li>
+            </ul>
+
+            <p><a href="https://github.com/ThisIsNotANamepng/airlock">Source on GitHub</a></p>
+
+            <img src="/static/images/airlock.png" alt="The Airlock window: a list of saved browsers on the left, and settings for browser, containment, route and profile on the right." width="1100" height="590">
+
+            <h2>What you choose</h2>
+
+            <table>
+                <tr><th>Setting</th><th>Options</th></tr>
+                <tr><td>Browser</td><td>Firefox, LibreWolf, Brave, Chrome, Chromium, Ungoogled Chromium, Tor Browser, Mullvad Browser. The latest release, or a pinned version.</td></tr>
+                <tr><td>Containment</td><td>A KVM virtual machine, or a rootless podman container.</td></tr>
+                <tr><td>Route</td><td>Direct, through the VPN on your computer, or through Tor.</td></tr>
+                <tr><td>Profile</td><td>Temporary, where nothing survives, or persistent, where only the browser profile is kept.</td></tr>
+            </table>
+
+            <h2>Containment</h2>
+
+            <p>The virtual machine is the default and the one to use for hostile sites. The browser runs on its own kernel with a read-only system disk, so an attacker who breaks out of the browser still has to break out of the hypervisor. It is software rendered, so video is slow.</p>
+
+            <p>The container is faster and uses your GPU, but it shares your kernel and your Wayland session. That means a focused browser window can read your clipboard. Use it to keep things separate, not to open something you think is malicious.</p>
+
+            <h2>Network routes</h2>
+
+            <p>Every session runs behind a small gateway container that owns the network and its firewall. The browser joins that network with no privileges, so it cannot change the rules.</p>
+
+            <table>
+                <tr><th>Route</th><th>What can leave</th></tr>
+                <tr><td>Direct</td><td>Your normal connection. Your local network and the computer itself are blocked.</td></tr>
+                <tr><td>VPN</td><td>Only the VPN already connected on your computer. If it disconnects, the browser goes offline instead of falling back to your normal connection.</td></tr>
+                <tr><td>Tor</td><td>Only Tor. Everything else, including all UDP except DNS, is dropped.</td></tr>
+            </table>
+
+            <p>Sending an ordinary browser through Tor hides your address but not your fingerprint. For anonymity, use Tor Browser.</p>
+
+            <h2>Try it</h2>
+
+            <p>You need Linux with a Wayland session and rootless podman. The virtual machine mode also needs <code>/dev/kvm</code>.</p>
+
+<pre><code>git clone https://github.com/ThisIsNotANamepng/airlock
+cd airlock
+cargo build --release
+
+# open the window
+./target/release/airlock
+
+# or a throwaway Firefox in a virtual machine, from the terminal
+./target/release/airlock run firefox https://example.com</code></pre>
+
+            <p>The first launch of each browser builds its image, which takes a few minutes.</p>
+
+            <h2>How it works</h2>
+
+            <p>Airlock is one Rust binary that drives podman. Each browser is a container image built locally from the vendor's own packages, with signatures checked where the vendor publishes them. For a virtual machine, that same image is flattened into a read-only disk and booted directly under QEMU, which itself runs inside a container with no capabilities.</p>
+
+            <p>The browsers keep their own sandboxes switched on in both modes. Nothing is started with <code>--no-sandbox</code>.</p>
+
+            <h2>Status</h2>
+
+            <table>
+                <tr><th>Piece</th><th>State</th></tr>
+                <tr><td>Virtual machine and container modes</td><td>Working</td></tr>
+                <tr><td>Direct, VPN and Tor routes</td><td>Working, with an automated leak test</td></tr>
+                <tr><td>Temporary and persistent profiles</td><td>Working</td></tr>
+                <tr><td>Audio, file sharing, clipboard into the virtual machine</td><td>Not built</td></tr>
+                <tr><td>GPU acceleration in the virtual machine</td><td>Not built</td></tr>
+                <tr><td>SELinux distributions such as Fedora</td><td>Untested</td></tr>
+                <tr><td>Packaging</td><td>Build from source only</td></tr>
+            </table>
+
+            <p>This is a personal project and has not had an independent security review.</p>
+
+        </main>
+    </body>
+</html>
