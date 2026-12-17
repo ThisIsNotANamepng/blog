@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>PGP keys</title>
+        <link rel="stylesheet" href="/static/css/colors.css">
+        <link rel="stylesheet" href="/static/css/style.css">
+        <link rel="stylesheet" href="/static/css/article.css">
+        <script defer src="https://cloud.umami.is/script.js" data-website-id="fd4248a8-d075-4593-8ebc-964ffbb6f4d6"></script>
+    </head>
+    <body>
+
+        <main>
+            <header class="header">
+                <a href="/"><h1>Homepage</h1></a>
+            </header>
+
+            <h2>PGP keys</h2>
+
+            <p>Both keys are for jack@hagen.rip, hagenjj4111@uwec.edu, jjhags@gmail.com, jackhagen@protonmail.com and turtledinosaur@protonmail.com. Both expire 16 March 2028. Use the quantum-safe key if your software supports it, otherwise use the classic one</p>
+
+            <h2>Quantum-safe (preferred)</h2>
+
+            <p>
+                <a href="/static/pgp/2028_quantum.asc">2028_quantum.asc</a><br>
+                Ed448 signing, Kyber-1024+X448 encryption. Needs GnuPG 2.5 or newer<br>
+                Fingerprint: <code>086E 283D 1647 39E0 6674 792A C1E7 736B 3723 76A7 E8C2 881F 353A B763 93C7 8540</code>
+            </p>
+
+            <h2>Classic</h2>
+
+            <p>
+                <a href="/static/pgp/2028_classic.asc">2028_classic.asc</a><br>
+                RSA 4096 signing and encryption. Works with anything that does PGP, like older GnuPG, Thunderbird or Proton Mail<br>
+                Fingerprint: <code>63C8 8DA7 4E23 173E 3310 3E8B 4D3F 55B6 1E65 64C6</code>
+            </p>
+
+        </main>
+    </body>
+</html>

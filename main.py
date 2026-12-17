@@ -332,9 +332,15 @@ def resume():
     pdf_path = 'static/Resume.pdf'
     return send_file(pdf_path, as_attachment=False)
 
+@app.route('/keys')
+@app.route('/keys/')
+def keys():
+    return render_template('keys.html')
+
+# The old single-key URL, kept so existing links still land somewhere useful
 @app.route('/gpg')
 def gpg_path():
-    return send_file("static/misc/jack_hagen_public.gpg", as_attachment=False)
+    return redirect('/keys')
 
 
 @app.route('/boilerplates')
