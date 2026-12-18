@@ -1,5 +1,10 @@
 import os
 
+# Articles left out of the homepage's article list (on the website and in the
+# Gemini capsule). They still have their own pages, count toward the totals and
+# show up under their tags; they're just reached through a direct link.
+HIDDEN_FROM_HOMEPAGE = {'Introduction', 'Pseudo Resume'}
+
 def parse_metadata(filename):
     """Parse key:value metadata lines from the top of a markdown file.
     Returns a dict of metadata (e.g. {'tags': [...], 'date': '2025-01-01'})

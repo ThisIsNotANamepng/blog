@@ -184,11 +184,6 @@ def render_article(filepath, metadata, content_start):
     }
 
 
-# Articles left out of the homepage's article list. They still have their own
-# pages, count toward the totals and show up under their tags; they're just
-# reached through a direct link.
-HIDDEN_FROM_HOMEPAGE = {'Introduction', 'Pseudo Resume'}
-
 def build_article_index():
     """Read and render every article once, at startup.
 
@@ -220,7 +215,7 @@ def build_article_index():
     edit_dates, articless = zip(*sorted_pairs) if sorted_pairs else ((), ())
 
     listed = [(name, date) for name, date in zip(articless, edit_dates)
-              if name not in HIDDEN_FROM_HOMEPAGE]
+              if name not in tags.HIDDEN_FROM_HOMEPAGE]
     listed_articles = [name for name, _ in listed]
     listed_dates = [date for _, date in listed]
 

@@ -5,3 +5,4 @@ venv
 *.pyc
 __pycache__
 articles/*.mdd
+gemini/

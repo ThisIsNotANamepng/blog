@@ -9,3 +9,4 @@ Dockerfile
 .venv
 .github
 deploy
+gemini
