@@ -43,7 +43,6 @@
   var emptyEl = $("empty");
   var axisTrack = $("axis-track");
   var axisHint = $("axis-hint");
-  var erasEl = $("eras");
   var detail = $("detail");
   var toolbar = $("toolbar");
 
@@ -54,7 +53,7 @@
     cats: [],
     status: "any",
     range: null,      // [firstMonth, lastMonth] or null for everything
-    sort: "recent",
+    sort: "important",
     group: "none",
     sel: null
   };
@@ -159,6 +158,7 @@
   }
 
   var SORTS = {
+    important: function (a, b) { return a.rank - b.rank; },
     recent: function (a, b) { return b.until - a.until || b.start - a.start; },
     newest: function (a, b) { return b.start - a.start || b.until - a.until; },
     oldest: function (a, b) { return a.start - b.start || a.until - b.until; },
@@ -167,8 +167,8 @@
   };
 
   function sortList(list) {
-    var fn = SORTS[state.sort] || SORTS.recent;
-    if (state.sort === "alpha") return list.slice().sort(fn);
+    var fn = SORTS[state.sort] || SORTS.important;
+    if (state.sort === "alpha" || state.sort === "important") return list.slice().sort(fn);
     // Undated things have nowhere to go on a date sort, so they trail.
     var dated = list.filter(function (e) { return e.dated; }).sort(fn);
     var undated = list.filter(function (e) { return !e.dated; }).sort(SORTS.alpha);
@@ -205,7 +205,7 @@
   /* --- the time scale ----------------------------------------------------- */
 
   // Piecewise-linear month -> percent. Without a zoom, a long sparse lead-in
-  // (Aikido since 2014, years before anything else) is squeezed into a narrow
+  // (Chinese since 2017, years before anything else) is squeezed into a narrow
   // strip so the dense recent years get the room.
   var KNEE_PCT = 14;
 
@@ -257,6 +257,18 @@
   }
 
   function setVar(el, name, value) { el.style.setProperty(name, value); }
+
+  // Earlier positions in an activity are drawn lighter than later ones, so a
+  // promotion reads as the bar getting darker.
+  function shadeRole(el, e, i) {
+    if (i === null || e.roles.length < 2) return;
+    setVar(el, "--o", (0.4 + 0.6 * i / (e.roles.length - 1)).toFixed(2));
+  }
+
+  function roleTip(el, role, when) {
+    if (role) el.dataset.role = role;
+    el.dataset.when = when;
+  }
 
   function renderAxis() {
     var width = axisTrack.getBoundingClientRect().width || 600;
@@ -362,6 +374,8 @@
       '<span class="row-main">' +
         '<span class="row-title"></span>' +
         '<span class="row-meta"><span class="row-period">' + esc(e.period) + "</span>" +
+          (e.roles.length ? '<span class="row-roles">' +
+            esc(e.roles.map(function (r) { return r.title; }).join(" \u2192 ")) + "</span>" : "") +
           '<span class="row-dots">' + e.cats.map(function (c) {
             return '<span class="swatch swatch-' + c + '" title="' + esc(catLabel[c]) + '"></span>';
           }).join("") + "</span></span>" +
@@ -378,22 +392,32 @@
         link.className = "points-link";
         track.appendChild(link);
       }
-      e.points.forEach(function () {
+      e.points.forEach(function (pt) {
         var p = document.createElement("span");
         p.className = "point" + (e.approxStart ? " approx" : "");
+        shadeRole(p, e, pt[2]);
+        roleTip(p, pt[2] === null ? null : e.roles[pt[2]].title, pt[3]);
         track.appendChild(p);
       });
     } else {
-      var bar = document.createElement("span");
-      bar.className = "bar" +
-        (e.ongoing ? " ongoing" : "") +
-        (e.approxStart ? " approx-start" : "") +
-        (e.approxEnd ? " approx-end" : "");
-      track.appendChild(bar);
+      var segs = e.segments || [[e.start, e.end, null]];
+      segs.forEach(function (sg, i) {
+        var last = i === segs.length - 1;
+        var bar = document.createElement("span");
+        bar.className = "bar" +
+          (last && e.ongoing ? " ongoing" : "") +
+          (i === 0 && e.approxStart ? " approx-start" : "") +
+          (last && e.approxEnd ? " approx-end" : "") +
+          (i > 0 ? " has-prev" : "") +
+          (last ? "" : " has-next");
+        shadeRole(bar, e, sg[2]);
+        if (sg[2] !== null) roleTip(bar, e.roles[sg[2]].title, e.roles[sg[2]].period);
+        track.appendChild(bar);
+      });
     }
 
     row.addEventListener("click", function () { select(e.id === state.sel ? null : e.id); });
-    row.addEventListener("mouseenter", function () { showTip(e, row); });
+    row.addEventListener("mouseover", function (ev) { showTip(e, row, ev.target.closest("[data-when]")); });
     row.addEventListener("mouseleave", hideTip);
     return row;
   }
@@ -422,12 +446,19 @@
         setVar(link, "--w", (scale.x(e.points[e.points.length - 1][0]) - a) + "%");
       }
     } else {
-      var bar = track.querySelector(".bar");
-      var l = scale.x(e.start);
-      setVar(bar, "--l", l + "%");
-      setVar(bar, "--w", (scale.x(e.until + 1) - l) + "%");
-      bar.classList.toggle("clip-left", e.start < scale.d0);
-      bar.classList.toggle("clip-right", e.until + 1 > scale.d1);
+      var segs = e.segments || [[e.start, e.end, null]];
+      var bars = track.querySelectorAll(".bar");
+      segs.forEach(function (sg, i) {
+        // A position runs until the next one starts, the last one until the end.
+        var from = sg[0];
+        var to = i === segs.length - 1 ? e.until
+          : Math.min(sg[1] === null ? Infinity : sg[1], segs[i + 1][0] - 1);
+        var l = scale.x(from);
+        setVar(bars[i], "--l", l + "%");
+        setVar(bars[i], "--w", (scale.x(to + 1) - l) + "%");
+        bars[i].classList.toggle("clip-left", from < scale.d0);
+        bars[i].classList.toggle("clip-right", to + 1 > scale.d1);
+      });
     }
   }
 
@@ -440,13 +471,23 @@
   tip.hidden = true;
   document.body.appendChild(tip);
 
-  function showTip(e, row) {
+  // Over one position's segment or one occurrence, name that; anywhere else
+  // on the row, describe the whole entry.
+  function showTip(e, row, part) {
     if (!e.dated || window.matchMedia("(hover: none)").matches) return;
     var track = row.querySelector(".track").getBoundingClientRect();
-    var d = duration(e);
-    tip.innerHTML = "<b>" + esc(e.period) + "</b>" + (d ? " &middot; " + esc(d) : "");
+    var x;
+    if (part) {
+      tip.innerHTML = part.dataset.role
+        ? "<b>" + esc(part.dataset.role) + "</b> &middot; " + esc(part.dataset.when)
+        : "<b>" + esc(part.dataset.when) + "</b>";
+      x = part.getBoundingClientRect().left;
+    } else {
+      var d = duration(e);
+      tip.innerHTML = "<b>" + esc(e.period) + "</b>" + (d ? " &middot; " + esc(d) : "");
+      x = track.left + track.width * (scale.x(e.start) / 100);
+    }
     tip.hidden = false;
-    var x = track.left + track.width * (scale.x(e.start) / 100);
     tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, x)) + "px";
     tip.style.top = (track.top + window.scrollY - tip.offsetHeight - 4) + "px";
   }
@@ -514,13 +555,6 @@
     sortSel.value = state.sort;
     groupSel.value = state.group;
 
-    [].forEach.call(erasEl.querySelectorAll("button"), function (b) {
-      var r = eraRange(b.dataset.era);
-      var on = r === null ? state.range === null
-        : state.range !== null && r[0] === state.range[0] && r[1] === state.range[1];
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-
     if (state.range) {
       axisHint.innerHTML = esc(monthLabel(state.range[0])) +
         (state.range[1] !== state.range[0] ? " &ndash; " + esc(monthLabel(state.range[1])) : "") +
@@ -540,22 +574,8 @@
       '<span class="mini-when">' + esc(e.period) + "</span></button></li>";
   }
 
-  function aroundTheSameTime(e) {
-    if (!e.dated) return [];
-    var near = function (win) {
-      return ENTRIES.filter(function (o) {
-        return o !== e && o.dated && Math.abs(o.start - e.start) <= win;
-      });
-    };
-    var list = near(6);
-    if (list.length < 2) list = near(12);
-    return list.sort(function (a, b) {
-      return Math.abs(a.start - e.start) - Math.abs(b.start - e.start);
-    }).slice(0, 6);
-  }
-
-  function similar(e, exclude) {
-    return ENTRIES.filter(function (o) { return o !== e && exclude.indexOf(o) === -1; })
+  function similar(e) {
+    return ENTRIES.filter(function (o) { return o !== e; })
       .map(function (o) {
         var shared = o.cats.filter(function (c) { return e.cats.indexOf(c) !== -1; }).length;
         var primary = o.cats[0] === e.cats[0] ? 1 : 0;
@@ -574,7 +594,6 @@
     detail.classList.toggle("is-open", !!e);
     detail.innerHTML = e ? entryDetail(e) : overview();
     if (e) markIn(detail.querySelector(".detail-body"), state.terms);
-    else sizeOverviewBars();
     detail.scrollTop = 0;
   }
 
@@ -597,6 +616,9 @@
         return '<button type="button" class="tag" data-filter-cat="' + c + '" title="Show only ' + esc(catLabel[c]) + '">' +
           '<span class="swatch swatch-' + c + '"></span>' + esc(catLabel[c]) + "</button>";
       }).join("") + "</div>" +
+      (e.roles.length ? '<dl class="detail-roles">' + e.roles.map(function (r) {
+        return "<div><dt>" + esc(r.title) + "</dt><dd>" + esc(r.period) + "</dd></div>";
+      }).join("") + "</dl>" : "") +
       '<div class="detail-body">' +
         (e.summary ? '<p class="detail-summary">' + esc(e.summary) + "</p>" : "") +
         e.details.map(function (d) { return "<p>" + d + "</p>"; }).join("") +
@@ -606,11 +628,7 @@
         }).join("") + "</p>" : "") +
       "</div>";
 
-    var around = aroundTheSameTime(e);
-    var alike = similar(e, around);
-    if (around.length) {
-      html += '<h3 class="detail-h">Around the same time</h3><ul class="mini-list">' + around.map(entryButton).join("") + "</ul>";
-    }
+    var alike = similar(e);
     if (alike.length) {
       html += '<h3 class="detail-h">Similar</h3><ul class="mini-list">' + alike.map(entryButton).join("") + "</ul>";
     }
@@ -618,63 +636,7 @@
   }
 
   function overview() {
-    var list = visible;
-    var dated = list.filter(function (o) { return o.dated; });
-    var html = '<p class="detail-kicker">Overview</p>';
-
-    if (!list.length) return html + "<p>Nothing to summarise yet &mdash; loosen the filters a little.</p>";
-
-    var first = dated.length ? Math.floor(Math.min.apply(null, dated.map(function (o) { return o.start; })) / 12) : null;
-    var lastYear = Math.floor(NOW / 12);
-    var when = first !== null ? ", " + first + " to now" : "";
-    if (state.range) {
-      // Zoomed in: describe and chart only the zoomed stretch.
-      first = Math.floor(state.range[0] / 12);
-      lastYear = Math.floor(state.range[1] / 12);
-      when = ", " + monthLabel(state.range[0]) +
-        (state.range[1] !== state.range[0] ? " – " + monthLabel(state.range[1]) : "");
-    }
-    var ongoing = list.filter(function (o) { return o.ongoing; }).length;
-    html += '<h2 class="detail-title">' + plural(list.length, "thing") + esc(when) + "</h2>" +
-      '<p class="detail-summary">' + ongoing + " still going. Pick anything on the left for the full story, " +
-      "or use these to narrow things down.</p>";
-
-    // Categories, counted on what is listed right now.
-    var counts = CATS.map(function (c) {
-      return { c: c, n: list.filter(function (o) { return o.cats.indexOf(c.id) !== -1; }).length };
-    }).filter(function (r) { return r.n; });
-    var max = Math.max.apply(null, counts.map(function (r) { return r.n; }));
-    html += '<h3 class="detail-h">By category</h3><ul class="cat-bars">' + counts.map(function (r) {
-      return '<li><button type="button" data-filter-cat="' + r.c.id + '">' +
-        '<span class="cat-bar-label">' + esc(r.c.label) + "</span>" +
-        '<span class="cat-bar"><span class="cat-bar-fill swatch-' + r.c.id + '" data-pct="' + (r.n / max * 100) + '"></span></span>' +
-        '<span class="cat-bar-n">' + r.n + "</span></button></li>";
-    }).join("") + "</ul>";
-
-    // How many things were on the go in each year.
-    if (dated.length) {
-      var years = [];
-      for (var y = first; y <= lastYear; y++) {
-        var r = [y * 12, y * 12 + 11];
-        years.push({ y: y, n: dated.filter(function (o) { return overlapsRange(o, r); }).length });
-      }
-      var top = Math.max.apply(null, years.map(function (v) { return v.n; }));
-      html += '<h3 class="detail-h">Going on each year</h3><div class="year-cols">' + years.map(function (v) {
-        return '<button type="button" class="year-col" data-year="' + v.y + '" title="' + v.y + ": " + plural(v.n, "thing") + '">' +
-          '<span class="year-n">' + (v.n || "") + "</span>" +
-          '<span class="year-fill" data-pct="' + (v.n / top * 100) + '"></span>' +
-          '<span class="year-label">' + "&rsquo;" + String(v.y).slice(2) + "</span></button>";
-      }).join("") + "</div>";
-    }
-    return html;
-  }
-
-  // Bar lengths in the overview go through the CSSOM: the page's CSP forbids
-  // inline style attributes.
-  function sizeOverviewBars() {
-    [].forEach.call(detail.querySelectorAll("[data-pct]"), function (el) {
-      setVar(el, "--pct", el.dataset.pct + "%");
-    });
+    return '<p class="detail-empty">Select an entry to read more about it.</p>';
   }
 
   detail.addEventListener("click", function (ev) {
@@ -684,7 +646,6 @@
     else if (t.dataset.step) step(+t.dataset.step);
     else if (t.classList.contains("detail-close")) select(null);
     else if (t.dataset.filterCat) { state.cats = [t.dataset.filterCat]; apply(); }
-    else if (t.dataset.year) { var y = +t.dataset.year; setRange([y * 12, y * 12 + 11]); }
   });
 
   /* --- selection ---------------------------------------------------------- */
@@ -713,31 +674,6 @@
   }
 
   /* --- zooming the timeline ---------------------------------------------- */
-
-  DATA.eras.forEach(function (era, i) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.dataset.era = String(i);
-    b.textContent = era.label;
-    erasEl.appendChild(b);
-  });
-  var lastYearBtn = document.createElement("button");
-  lastYearBtn.type = "button";
-  lastYearBtn.dataset.era = "year";
-  lastYearBtn.textContent = "Past year";
-  erasEl.appendChild(lastYearBtn);
-
-  function eraRange(key) {
-    if (key === "all") return null;
-    if (key === "year") return [NOW - 11, NOW];
-    var era = DATA.eras[+key];
-    return [era.start, era.end === null ? NOW : era.end];
-  }
-
-  erasEl.addEventListener("click", function (ev) {
-    var b = ev.target.closest("button");
-    if (b) setRange(eraRange(b.dataset.era));
-  });
 
   function setRange(r) {
     state.range = r;
@@ -826,19 +762,6 @@
   resetBtn.addEventListener("click", resetAll);
   $("empty-reset").addEventListener("click", resetAll);
 
-  [].forEach.call(document.querySelectorAll(".stat"), function (s) {
-    s.addEventListener("click", function () {
-      if (s.dataset.entry) {
-        if (visible.indexOf(byId[s.dataset.entry]) === -1) resetAll();
-        select(s.dataset.entry, true);
-      } else {
-        state.cats = [s.dataset.cat];
-        apply();
-        $("explorer").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" });
-      }
-    });
-  });
-
   /* --- keyboard ----------------------------------------------------------- */
 
   document.addEventListener("keydown", function (ev) {
@@ -902,7 +825,7 @@
     if (state.cats.length) p.set("cat", state.cats.join(","));
     if (state.status !== "any") p.set("status", state.status);
     if (state.range) { p.set("from", monthParam(state.range[0])); p.set("to", monthParam(state.range[1])); }
-    if (state.sort !== "recent") p.set("sort", state.sort);
+    if (state.sort !== "important") p.set("sort", state.sort);
     if (state.group !== "none") p.set("group", state.group);
     if (state.sel) p.set("sel", state.sel);
     var qs = p.toString();

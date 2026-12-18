@@ -21,10 +21,15 @@ An entry is placed in time in one of three ways:
 
     "start" / "end"     a span; leave out "end" for something still going
     "dates"             one or more one-off occurrences (a conference each April)
+    "roles"             a span made of positions held one after another, each a
+                        {"title", "start", "end"} dict; leave out the last
+                        "end" for a position still held
     "label"             no dates at all, just a phrase to show instead
+
+An occurrence in "dates" may also be a {"date", "role"} dict, to record what I
+did that time (competed one year, led the team the next).
 """
 
-import datetime
 import html
 import re
 
@@ -41,88 +46,36 @@ CATEGORIES = [
     {"id": "personal", "label": "Personal"},
 ]
 
-# Named stretches of time offered as one-click zoom presets on the timeline.
-ERAS = [
-    {"label": "High school", "start": "2021-fall", "end": "2023-summer"},
-    {"label": "College", "start": "2023-fall"},
-]
-
-# Headline numbers. Clicking one either opens an entry or filters to a category.
-STATS = [
-    {"value": "1st", "label": "of 71 teams at Cyphercon 2025", "entry": "cyphercon"},
-    {"value": "Top 30", "label": "of 500+ in the NIST ARIA red team", "entry": "aria"},
-    {"value": "85", "label": "machines I help administer", "entry": "hpc"},
-    {"value": "$1.2M", "label": "campus IT budget I vote on", "entry": "itc"},
-    {"value": "1,000+", "label": "delegates faced at ChoMUN", "entry": "model-un"},
-    {"value": "{research}", "label": "research projects", "cat": "research"},
-    {"value": "{martial}+", "label": "years of martial arts", "entry": "martial-arts"},
-]
-
 ENTRIES = [
-    # --- Undated: things that are true all the time -------------------------
-    {
-        "id": "focus",
-        "label": "The through-line",
-        "title": "Threat intelligence and influence warfare",
-        "cats": ["cyber", "research"],
-        "summary": "Learning everything you can about the people behind the attacks.",
-        "details": [
-            'My specific interest is cybersecurity <b>threat intelligence</b> &mdash; learning what you '
-            'can about cyber threat actors. Alongside that I work on '
-            '<a href="/articles/Introduction To Influence Warfare">influence warfare</a> and '
-            'disinformation.',
-        ],
-    },
-    {
-        "id": "certs",
-        "label": "Accumulating",
-        "title": "Cybersecurity and IT certifications",
-        "cats": ["cyber", "academics"],
-        "summary": "Various certificates across security and general IT.",
-        "details": [
-            'A comprehensive list lives on '
-            '<a href="https://www.credly.com/users/jack-hagen.fc2778b2">Credly</a>.',
-        ],
-        "links": [{"label": "Credly profile", "url": "https://www.credly.com/users/jack-hagen.fc2778b2"}],
-    },
-    {
-        "id": "languages",
-        "label": "Since middle school",
-        "title": "Chinese, Arabic, and Klingon",
-        "cats": ["personal", "academics"],
-        "summary": "Chinese in school since middle school; Arabic and Klingon for fun.",
-        "details": [
-            'I have taken <b>Chinese</b> in school since middle school and earned a Chinese certificate '
-            'in college. I am also learning <b>Arabic</b> and '
-            '<a href="https://en.wikipedia.org/wiki/Klingon_language"><b>Klingon</b></a>.',
-        ],
-    },
-    {
-        "id": "linux",
-        "label": "Daily driver",
-        "title": "Linux, every day",
-        "cats": ["personal", "work"],
-        "summary": "On my personal machine, my work laptop, and the clusters.",
-        "details": [
-            'My work laptop and the clusters both run Rocky Linux, and Linux is what I use at home too.',
-        ],
-    },
-
     # --- Long-running -------------------------------------------------------
     {
-        "id": "martial-arts",
-        "start": "2014",
-        "title": "Martial arts",
-        "cats": ["personal"],
-        "summary": "Four disciplines, starting with Aikido in 2014.",
-        "children": [
-            '<b>Wadokai Aikido</b> since 2014.',
-            '<b>Shorin Ryu Karate</b> since 2023.',
-            '<b>Tai Chi</b> since 2023.',
-            '<b>Shotokan Karate</b> for an honors class in Spring 2025 &mdash; I have since become '
-            'treasurer of the newly formed Shotokan Karate club.',
+        "id": "chinese",
+        "start": "2017",
+        "title": "Learning Chinese",
+        "cats": ["personal", "academics"],
+        "summary": "In school since middle school, now a certificate at UWEC.",
+        "details": [
+            'I have taken <b>Chinese</b> in school since middle school, and I am earning a Chinese '
+            'certificate alongside my degree.',
         ],
     },
+    {
+        "id": "german",
+        "start": "2026-09",
+        "title": "Learning German",
+        "cats": ["personal"],
+    },
+    {
+        "id": "klingon",
+        "start": "2024-12",
+        "title": "Learning Klingon",
+        "cats": ["personal"],
+        "summary": "For fun. I read Hamlet in it at the 2025 international poetry night.",
+        "details": [
+            'Learning <a href="https://en.wikipedia.org/wiki/Klingon_language">Klingon</a> for fun.',
+        ],
+    },
+
     {
         "id": "degree",
         "start": "~2023-fall",
@@ -160,7 +113,7 @@ ENTRIES = [
     },
     {
         "id": "police",
-        "dates": ["2024"],
+        "dates": ["2024-09"],
         "title": "Demoed physical attacks for campus police training",
         "cats": ["cyber", "work"],
         "summary": "Asked by UWEC's CISO to help train the campus police department.",
@@ -187,8 +140,8 @@ ENTRIES = [
     # --- Leadership ---------------------------------------------------------
     {
         "id": "cyber-club",
-        "start": "2024-fall",
-        "title": "Founder and president, UWEC Cybersecurity Club",
+        "title": "UWEC Cybersecurity Club",
+        "roles": [{"title": "Founder and president", "start": "2024-fall"}],
         "cats": ["leadership", "cyber"],
         "summary": "Built the tools, the competitive team, and the weekly curriculum out of nothing.",
         "details": [
@@ -203,8 +156,8 @@ ENTRIES = [
     },
     {
         "id": "model-un",
-        "start": "2024-fall",
-        "title": "Founder and president, UWEC Model United Nations",
+        "title": "UWEC Model United Nations",
+        "roles": [{"title": "Founder and president", "start": "2024-fall", "end": "2025-12"}],
         "cats": ["leadership", "competition"],
         "summary": "Founded the club and led the competitive team against 1,000+ delegates.",
         "details": [
@@ -215,13 +168,15 @@ ENTRIES = [
         ],
         "children": [
             'April 2025: ChoMUN in Chicago.',
-            'April 2026: back at ChoMUN.',
         ],
     },
     {
         "id": "acm",
-        "start": "~2024-winter",
-        "title": "President, Student Association for Computing Machinery",
+        "title": "Student Association for Computing Machinery",
+        "roles": [
+            {"title": "Treasurer", "start": "2023-09", "end": "2025-12"},
+            {"title": "President", "start": "2025-12"},
+        ],
         "cats": ["leadership", "academics"],
         "summary": "Running our student ACM chapter's weekly activities.",
         "details": [
@@ -231,8 +186,11 @@ ENTRIES = [
     },
     {
         "id": "itc",
-        "start": "~2024-winter",
-        "title": "Director, Student Senate Information Technology Commission",
+        "title": "Student Senate Information Technology Commission",
+        "roles": [
+            {"title": "Member", "start": "~2024-winter", "end": "2025-spring"},
+            {"title": "Director", "start": "2025-spring"},
+        ],
         "cats": ["leadership", "academics"],
         "summary": "Voting member of student senate; annually approves the $1.2M campus IT budget.",
         "details": [
@@ -240,15 +198,11 @@ ENTRIES = [
             'approves the <b>$1.2 million</b> UWEC IT budget, and works to improve campus IT based on '
             'student needs. As director I am a voting member of student senate.',
         ],
-        "children": [
-            'Winter 2024: joined the commission as a member.',
-            'Spring 2025: voted in as director.',
-        ],
     },
     {
         "id": "cssag",
-        "start": "2025-spring",
-        "title": "Founding the Computer Science Student Advisory Group",
+        "title": "Computer Science Student Advisory Group",
+        "roles": [{"title": "Founder", "start": "2025-spring"}],
         "cats": ["leadership", "academics"],
         "summary": "Getting students a formal voice with the CS faculty, by way of a lot of red tape.",
         "details": [
@@ -262,8 +216,12 @@ ENTRIES = [
     # --- Competitions -------------------------------------------------------
     {
         "id": "cyphercon",
-        "dates": ["2024-04", "2025-04", "2026-04"],
-        "title": "Cyphercon: led the team to first of 71",
+        "dates": [
+            {"date": "2024-04", "role": "Competitor"},
+            {"date": "2025-04", "role": "Team lead"},
+            {"date": "2026-04", "role": "Team lead and presenter"},
+        ],
+        "title": "Competed and presented at Cyphercon",
         "cats": ["competition", "cyber", "leadership"],
         "summary": "Three years at Wisconsin's largest security conference: 3rd, then 1st, then 2nd.",
         "details": [
@@ -271,17 +229,17 @@ ENTRIES = [
             'I go with the cybersecurity club\'s team to compete and to attend research talks.',
         ],
         "children": [
-            '2024: on the team, placed <b>3rd overall</b>. I also won the Hungry Hungry Hackers '
-            'competition, earning a VIP badge to the 2025 conference.',
-            '2025: <b>led the team</b>. We competed against <b>71 teams</b>, <b>placed first</b>, and won '
-            'a lifetime ticket to all future conferences.',
-            '2026: placed <b>2nd overall</b>.',
+            '2024: placed <b>3rd overall</b>. I also won the Hungry Hungry Hackers competition, '
+            'earning a VIP badge to the 2025 conference.',
+            '2025: competed against <b>71 teams</b>, <b>placed first</b>, and won a lifetime ticket to '
+            'all future conferences.',
+            '2026: placed <b>2nd overall</b>, and I presented in the threat intelligence village.',
         ],
     },
     {
         "id": "aria",
         "dates": ["2024-10"],
-        "title": "NIST ARIA LLM red teaming, top 30 of 500+",
+        "title": "NIST ARIA LLM red teaming",
         "cats": ["competition", "cyber", "research"],
         "summary": "Broke production LLMs online, then flew to CAMLIS to do it again in person.",
         "details": [
@@ -301,7 +259,7 @@ ENTRIES = [
     {
         "id": "hackmit",
         "dates": ["2025-09"],
-        "title": "First place in a sponsor challenge at HackMIT",
+        "title": "Won first place in a HackMIT hackathon sponsor challenge",
         "cats": ["competition", "cyber"],
         "summary": "Privacy-preserving, verifiable OAuth built on trusted execution environments.",
         "details": [
@@ -316,14 +274,17 @@ ENTRIES = [
     },
     {
         "id": "mudac",
-        "dates": ["~2024-spring", "~2025-spring"],
+        "dates": [
+            {"date": "2023", "role": "Team member"},
+            {"date": "2025", "role": "Team lead"},
+        ],
         "title": "Midwestern Undergraduate Data Analytics Competition",
         "cats": ["competition", "research"],
         "summary": "26 hours straight on a real client's datasets, then a presentation to judges.",
         "details": [
             'At <a href="https://www.mudac.org/">MUDAC</a> our UWEC team stayed up for 26 hours straight '
             'analyzing datasets from a real-life client to answer questions about crop optimization, '
-            'then presented to judges. In <b>2025 I led our team</b>.',
+            'then presented to judges.',
         ],
     },
     {
@@ -386,7 +347,8 @@ ENTRIES = [
     {
         "id": "phishing",
         "start": "2024-09",
-        "title": "A dataset of AI-written phishing",
+        "end": "2026-06",
+        "title": "PICARD: A Massive Approach to Synthesizing a Dataset of AI Generated Phishing Messages",
         "cats": ["research", "cyber"],
         "summary": "Generating phishing that beats current detectors, so the detectors can improve.",
         "details": [
@@ -399,7 +361,7 @@ ENTRIES = [
     {
         "id": "triangulation",
         "start": "2024-09",
-        "title": "TriangulationNet: tracking people by their Bluetooth",
+        "title": "Real-time Bluetooth signal triangulation network",
         "cats": ["research", "cyber"],
         "summary": "A campus grid of edge devices that follows the gadgets people carry.",
         "details": [
@@ -416,7 +378,7 @@ ENTRIES = [
         "id": "china-survey",
         "start": "2025-06",
         "end": "2025-12",
-        "title": "Surveying Chinese students who study abroad",
+        "title": "Research trip to China",
         "cats": ["research", "academics"],
         "summary": "Their concerns, attitudes, and preparedness, with fieldwork in China.",
         "details": [
@@ -478,18 +440,21 @@ ENTRIES = [
     # --- Talks and events ---------------------------------------------------
     {
         "id": "cerca",
-        "dates": ["2024-04"],
-        "title": "Presented my freshman research at CERCA",
+        "dates": ["2024-04", "2025-04", "2026-04"],
+        "title": "Presented at CERCA",
         "cats": ["talks", "research"],
-        "summary": "Porting Bertini2, presented at UWEC's research day.",
+        "summary": "UWEC's research day, every April since my freshman year.",
         "details": [
-            'Presented my freshman research on porting Bertini2, a solver for arbitrary polynomial '
-            'systems, at CERCA in Eau Claire.',
+            'Presented my research at CERCA in Eau Claire. The projects are on my '
+            '<a href="/research">research page</a>.',
+        ],
+        "children": [
+            '2024: porting Bertini2, a solver for arbitrary polynomial systems.',
         ],
     },
     {
         "id": "poetry",
-        "dates": ["2024", "2025"],
+        "dates": ["2024-03", "2025-03", "2026-03"],
         "title": "International poetry night readings",
         "cats": ["talks", "personal"],
         "summary": "Basho in Japanese, then Hamlet in Klingon.",
@@ -506,7 +471,7 @@ ENTRIES = [
     {
         "id": "china-talks",
         "dates": ["2026-03", "2026-04"],
-        "title": "Presented the China study abroad research, twice",
+        "title": "Presented research on Chinese study abroad attitudes",
         "cats": ["talks", "research"],
         "summary": "At AsiaNet in Chicago and at the National Conference on Undergraduate Research.",
         "children": [
@@ -554,7 +519,7 @@ ENTRIES = [
         "id": "start-college-now",
         "start": "~2022-fall",
         "end": "~2023-spring",
-        "title": "Start College Now",
+        "title": "Start College Now program",
         "cats": ["academics", "cyber"],
         "summary": "Technical college coursework on top of a full high school load.",
         "details": [
@@ -567,6 +532,53 @@ ENTRIES = [
     },
 ]
 
+
+# The page's default order, most important first. Every entry id appears once;
+# move a line up or down to re-rank it.
+IMPORTANCE = [
+    "hpc",
+    "cyber-club",
+    "cyphercon",
+    "aria",
+    "hackmit",
+    "degree",
+    "thesis",
+    "phishing",
+    "menoa",
+    "triangulation",
+    "ransomware",
+    "china-survey",
+    "china-talks",
+    "secretcon",
+    "acm",
+    "itc",
+    "model-un",
+    "black-sky",
+    "police",
+    "cssag",
+    "mudac",
+    "cerca",
+    "code-camp",
+    "network-ml",
+    "bertini",
+    "teaching-tools",
+    "fbla",
+    "tech-intern",
+    "start-college-now",
+    "chinese",
+    "poetry",
+    "klingon",
+    "german",
+    "table-tennis",
+]
+
+_ids = [e["id"] for e in ENTRIES]
+if sorted(IMPORTANCE) != sorted(_ids):
+    raise ValueError(
+        "IMPORTANCE must list every entry id once; missing "
+        f"{sorted(set(_ids) - set(IMPORTANCE))}, unknown {sorted(set(IMPORTANCE) - set(_ids))}"
+    )
+RANK = {id_: i for i, id_ in enumerate(IMPORTANCE)}
 
 CAT_LABEL = {c["id"]: c["label"] for c in CATEGORIES}
 
@@ -623,10 +635,27 @@ def plain(fragment):
     return " ".join(html.unescape(_TAG.sub(" ", fragment)).split())
 
 
+def _span_label(start, end):
+    """The period label for a span; `end` None means still going."""
+    first, _, start_label, approx = parse_date(start)
+    if end is None:
+        return first, None, f"{start_label} – present", approx, False
+    _, last, end_label, approx_end = parse_date(end)
+    label = start_label if start_label == end_label else f"{start_label} – {end_label}"
+    return first, last, label, approx, approx_end
+
+
 def _client_entry(e):
-    """One entry, reshaped for the page script."""
+    """One entry, reshaped for the page script.
+
+    `roles` lists the distinct positions in order, each with its own period.
+    A span with roles gets `segments`, [first, last or None, role index], one
+    per position; each occurrence in `points` is [first, last, role index or
+    None, label].
+    """
     out = {
         "id": e["id"],
+        "rank": RANK[e["id"]],
         "title": e["title"],
         "cats": e["cats"],
         "summary": e.get("summary", ""),
@@ -637,68 +666,69 @@ def _client_entry(e):
         "end": None,
         "ongoing": False,
         "points": None,
+        "segments": None,
+        "roles": [],
         "approxStart": False,
         "approxEnd": False,
     }
 
     if "dates" in e:
-        parsed = [parse_date(d) for d in e["dates"]]
-        out["points"] = [[p[0], p[1]] for p in parsed]
+        occurrences = [d if isinstance(d, dict) else {"date": d} for d in e["dates"]]
+        parsed = [parse_date(o["date"]) for o in occurrences]
+        names = []
+        for o in occurrences:
+            if o.get("role") and o["role"] not in names:
+                names.append(o["role"])
+        for name in names:
+            mine = [p for o, p in zip(occurrences, parsed) if o.get("role") == name]
+            out["roles"].append({"title": name, "period": _occurrences_label(mine)})
+        out["points"] = [
+            [p[0], p[1], names.index(o["role"]) if o.get("role") else None, p[2]]
+            for o, p in zip(occurrences, parsed)
+        ]
         out["start"], out["end"] = parsed[0][0], parsed[-1][1]
         out["approxStart"] = out["approxEnd"] = any(p[3] for p in parsed)
         out["period"] = _occurrences_label(parsed)
-    elif "start" in e:
-        first, _, start_label, approx = parse_date(e["start"])
-        out["start"], out["approxStart"] = first, approx
-        if "end" in e:
-            _, last, end_label, approx_end = parse_date(e["end"])
-            out["end"], out["approxEnd"] = last, approx_end
-            out["period"] = start_label if start_label == end_label else f"{start_label} – {end_label}"
+    elif "start" in e or "roles" in e:
+        if "roles" in e:
+            out["segments"] = []
+            for i, r in enumerate(e["roles"]):
+                first, last, label, _, _ = _span_label(r["start"], r.get("end"))
+                out["roles"].append({"title": r["title"], "period": label})
+                out["segments"].append([first, last, i])
+            start, end = e["roles"][0]["start"], e["roles"][-1].get("end")
         else:
+            start, end = e["start"], e.get("end")
+        first, last, label, approx, approx_end = _span_label(start, end)
+        out["start"], out["approxStart"], out["period"] = first, approx, label
+        if end is None:
             out["ongoing"] = True
-            out["period"] = f"{start_label} – present"
+        else:
+            out["end"], out["approxEnd"] = last, approx_end
     else:
         out["period"] = e["label"]
 
     body = [out["summary"]] + [plain(d) for d in out["details"] + out["children"]]
     out["body"] = " ".join(b for b in body if b)
     out["text"] = " ".join(
-        [e["title"], out["period"], out["body"]] + [CAT_LABEL[c] for c in e["cats"]]
+        [e["title"], out["period"], out["body"]]
+        + [r["title"] for r in out["roles"]]
+        + [CAT_LABEL[c] for c in e["cats"]]
     ).lower()
-    return out
-
-
-def _stats():
-    research = sum(1 for e in ENTRIES if e["cats"][0] == "research")
-    martial = datetime.date.today().year - 2014
-    out = []
-    for s in STATS:
-        s = dict(s)
-        s["value"] = s["value"].format(research=research, martial=martial)
-        out.append(s)
     return out
 
 
 def page_data():
     """Everything the /pseudo_resume template needs."""
     entries = [_client_entry(e) for e in ENTRIES]
-    eras = []
-    for era in ERAS:
-        eras.append({
-            "label": era["label"],
-            "start": parse_date(era["start"])[0],
-            "end": parse_date(era["end"])[1] if "end" in era else None,
-        })
-    # Newest first for the no-script fallback list.
-    fallback = sorted(entries, key=lambda e: (e["start"] is None, -(e["end"] or 10**6)))
+    # Most important first, as the script shows them by default.
+    fallback = sorted(entries, key=lambda e: e["rank"])
     return {
         "categories": CATEGORIES,
         "cat_label": CAT_LABEL,
-        "stats": _stats(),
         "fallback": fallback,
         "client": {
             "categories": CATEGORIES,
-            "eras": eras,
             "entries": entries,
         },
     }
