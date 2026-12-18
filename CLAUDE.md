@@ -16,3 +16,5 @@ python3 -m venv /tmp/blog-venv && /tmp/blog-venv/bin/pip install -r requirments.
 ```
 
 `gemini_check.py` builds the capsule, serves it with `gemini_serve.py` over TLS using a throwaway certificate, crawls every link from the index, checks that every configured hostname is served, and fails if a page is missing, isn't gemtext, is unreachable, or still contains unconverted markdown or website-only links. Also read the generated `.gmi` for whatever you changed (`python gemini_build.py /tmp/gemini-out`) to check it reads well as gemtext.
+
+On a machine with podman, `sh deploy/test-gemini.sh` builds the real image and checks the Gemini container serves the capsule (prints PASS or FAIL).
